@@ -1,14 +1,5 @@
 /**
- * Cache keys.
- *
- * Rules that keep realtime + optimistic updates predictable:
- *  1. Every query has ONE full key. Writes (setQueryData) always target a full key.
- *  2. Prefix matching is only used on purpose, via invalidateQueries / setQueriesData:
- *       ['contacts']          -> everything about contacts (use for merge/delete)
- *       ['contacts', 'list']  -> only the contact lists (all order/queue variants)
- *       ['contacts', 'days']  -> only the days queries, and so on
- *  3. Entries under the same prefix may have DIFFERENT data shapes (list vs days vs
- *     notes). Never patch by the bare ['contacts'] prefix.
+ Never patch by the bare ['contacts'] prefix.
  */
 export const queryKeys = {
   profile: (userId?: string) => ['profile', userId] as const,

@@ -10,8 +10,10 @@ This project is built with:
 - Vite
 - TypeScript
 - React
+- TanStack Query
 - Radix-ui/Shadcn-ui
 - Tailwind CSS
+- Vitest
 
 Look and feel:
 ![New refer](assets/Contact-new-refer.gif "New contact referral – click to view full size")
@@ -28,13 +30,12 @@ Look and feel:
 - [Logs](assets/Admin-logs.gif)
 - [Settings for users - profile, preferences and security](assets/Other-settings.gif)
 
-Repo limitation:
+Repo limitations:
 - Edge functions currently use depreciated SUPABASE_SERVICE_ROLE_KEY. Use SUPABASE_SECRET_KEYS issued through JWT Signing Keys instead.
-- Several security definer functions need to be revised to invoker
-- Facility for password reset is currently a placeholder
+- A few security definer functions need to be revised to invoker
 - Email client not chosen or tested - for auth, password reset and email notifications
-- Full suite of tests have not yet been prepared (vitest etc.)
-- Runtime tests carried out locally with two users. Longer term testing needed
+- Suite of tests is still under development
+- Runtime tests carried out locally with two users. Longer term and mass-user testing needed
 
 AI usage:
 - Local AI inference using open weight models (Qwen 3.6 35B A3B, GPT-OSS 20B and Gemma 4 E4B)

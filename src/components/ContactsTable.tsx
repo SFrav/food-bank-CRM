@@ -337,6 +337,7 @@ export const ContactsTable: React.FC<ContactsTableProps> = ({
                 <TableBody>
                   {filteredContacts.map((c, index) => (
                      <ContactRow
+                        key={c.id}
                         contact={c}
                         index={index}
                         selected={selected}

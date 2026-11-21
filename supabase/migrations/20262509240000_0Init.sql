@@ -2494,7 +2494,7 @@ BEGIN
     RAISE EXCEPTION 'User profile not found';
   END IF;
 
-    SELECT owner_id , created_by, region_id, status::text, name, email, phone, street_address, postcode
+  SELECT owner_id , created_by, region_id, status::text, name, email, phone, street_address, postcode
   INTO v_owner_id, v_creator_id, v_region_id, v_status, v_name, v_email, v_phone, v_address, v_postcode
   FROM contacts WHERE id = p_id;   
 
@@ -2557,7 +2557,7 @@ BEGIN
     END IF;
   END IF;
 
-  IF p_status::text = 'active' THEN
+  IF p_status::text = 'active' AND NOT v_status = 'active' THEN
     SELECT division_id
       INTO v_new_division_id
       FROM get_user_profile_info(p_owner_id); 
@@ -2600,7 +2600,7 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Update failed';
   END IF;
-  PERFORM handle_contact_note(p_id, p_notes, p_sensitive, p_pinned, v_creator_id, p_user_id);  
+  PERFORM handle_contact_note(p_id, p_notes, p_sensitive, p_pinned, p_user_id, p_user_id);  
   PERFORM log_audit_event('UPDATE', 'contacts', p_id, old_row, row_to_json(new_row)::jsonb);
 
   RETURN new_row;
@@ -3513,7 +3513,8 @@ BEGIN
     UPDATE public.contacts_notes
        SET is_sensitive = p_v,
         note = COALESCE(v_note_encry_text, note),
-        updated_at = now()
+        updated_at = now(), 
+        updated_by = auth.uid()
      WHERE id = p_id;
     RETURN FOUND;
 END;
@@ -3537,7 +3538,8 @@ BEGIN
 
     UPDATE public.contacts_notes
        SET is_pinned = p_v,
-        updated_at = now()
+        updated_at = now(),
+        updated_by = auth.uid()
      WHERE id = p_id;
     RETURN FOUND;
 END;

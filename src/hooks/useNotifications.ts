@@ -31,10 +31,6 @@ interface CreateNotificationArgs {
 
 type Result = { success: true } | { success: false; error?: string };
 
-/* -------------------------------------------------------------------------- */
-/* Query definition: one place describes how to fetch and where it is cached. */
-/* -------------------------------------------------------------------------- */
-
 export const notificationsQueryOptions = (userId: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.notifications(userId),
@@ -57,11 +53,6 @@ const toResult = async (promise: Promise<unknown>): Promise<Result> => {
     return { success: false, error: (err as { message?: string }).message };
   }
 };
-
-/* -------------------------------------------------------------------------- */
-/* Reusable mutation helper: optimistic patch -> rollback on error -> resync. */
-/* Copy this pattern for the other tables.                                    */
-/* -------------------------------------------------------------------------- */
 
 function useNotificationMutation<TVars>({
   mutationFn,
@@ -99,14 +90,6 @@ function useNotificationMutation<TVars>({
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Public hooks                                                               */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Drop-in replacement for the old context hook. No provider required:
- * every component that calls this reads the same cache entry.
- */
 export const useNotifications = () => {
   const { user } = useAuth();
   const query = useQuery(notificationsQueryOptions(user?.id));
@@ -146,12 +129,9 @@ export const useNotifications = () => {
       });
       if (error) throw error;
     },
-    // No optimistic patch: the new row may belong to someone else, and the
-    // server decides its id and fields. Realtime/invalidate brings it in.
-    errorMessage: 'Failed to post notification.',
+    errorMessage: 'Failed to post notification',
   });
 
-  // mutateAsync is referentially stable, so these callbacks are too.
   const { mutateAsync: markReadAsync } = markRead;
   const { mutateAsync: markAllReadAsync } = markAllRead;
   const { mutateAsync: createAsync } = create;
@@ -160,7 +140,6 @@ export const useNotifications = () => {
   const markAsRead = useCallback((id: string) => toResult(markReadAsync(id)), [markReadAsync]);
   const markAllAsRead = useCallback(() => toResult(markAllReadAsync()), [markAllReadAsync]);
 
-  // Same positional signature as before so existing call sites keep working.
   const createNotification = useCallback(
     (
       p_title: string,
@@ -193,7 +172,7 @@ export const useNotifications = () => {
     notifications,
     bellNotifications,
     unreadBellCount,
-    unreadCount: unreadBellCount, // duplicate of unreadBellCount; kept for compatibility, remove when call sites are updated
+    unreadCount: unreadBellCount, 
     loading: query.isLoading,
     error: query.error,
     createNotification,
@@ -203,11 +182,6 @@ export const useNotifications = () => {
   };
 };
 
-/**
- * Lightweight variant for something like the bell badge: it subscribes to the
- * same cache entry but only re-renders when the COUNT changes (via `select`),
- * not whenever any notification field changes.
- */
 export const useUnreadNotificationCount = () => {
   const { user } = useAuth();
   const { data } = useQuery({
