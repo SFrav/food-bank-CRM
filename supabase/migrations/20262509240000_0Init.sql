@@ -2343,7 +2343,7 @@ BEGIN
     IF auth.uid() IS NULL THEN
       RAISE EXCEPTION 'Only authenticated users can view beneficiaries';
     END IF;
-    IF p_exact THEN
+    IF p_exact AND p_postcode IS NOT NULL THEN
         RETURN QUERY
         SELECT
             c.id,

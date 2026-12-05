@@ -88,7 +88,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     owner_id: '',
     notes: '',
   });
-  const [sensitive, setSensitive] = useState(false);
+  const [sensitive, setSensitive] = useState(false); //@Not implemented in JSX because marking as sensitive on creation is not ideal. Plumbed in if needed later
 
   const [selectedDays, setSelectedDays] = useState<Set<number>>(new Set());
 
@@ -195,7 +195,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
     {...prev, status: v})
   ), []);
 
-  const handleSensitiveChange = useCallback((v: boolean) => setSensitive(v), []);
+  // const handleSensitiveChange = useCallback((v: boolean) => setSensitive(v), []);
 
   const resetForm = () => {
     setDuplicateCandidates(null);
@@ -497,7 +497,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               />
             </div>        
             <div className="space-y-2">
-              <Label htmlFor="past">Post Code*</Label>
+              <Label htmlFor="past">Post Code</Label>
               <Input
                 id="postcode"
                 name="postcode"
@@ -690,7 +690,7 @@ export const AddContactModal: React.FC<AddContactModalProps> = ({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading || checkingDup || !approveEnabled}>
+              <Button type="submit" disabled={isLoading || checkingDup || formData.region_id === null || (formData.status==='active' && !approveEnabled)}>
                 {isLoading || checkingDup ? "Checking..." : "Save"}
               </Button>
             {/* </div> */}

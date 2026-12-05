@@ -42,7 +42,7 @@ export default function Contacts() {
     saveToStorage(minimised);
   }, [minimised]);
 
-  const handleContactUpdated = useCallback(async() => {
+  const handleContactUpdated = useCallback(async() => { //@legacy - prop to be removed eventually
     // await refetch(filterQueue);
   }, [filterQueue]);
 

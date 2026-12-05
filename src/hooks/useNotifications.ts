@@ -29,7 +29,7 @@ interface CreateNotificationArgs {
   calendarId: string | null;
 }
 
-type Result = { success: true } | { success: false; error?: string };
+type Result = { success: true; error?: null } | { success: false; error?: string };
 
 export const notificationsQueryOptions = (userId: string | undefined) =>
   queryOptions({
@@ -42,13 +42,12 @@ export const notificationsQueryOptions = (userId: string | undefined) =>
     },
   });
 
-const EMPTY: Notification[] = []; // stable reference so memoised values don't churn
+const EMPTY: Notification[] = [];
 
-/** Turns a mutation promise into the { success, error } shape your components already expect. */
 const toResult = async (promise: Promise<unknown>): Promise<Result> => {
   try {
     await promise;
-    return { success: true };
+    return { success: true, error: null };
   } catch (err) {
     return { success: false, error: (err as { message?: string }).message };
   }
@@ -60,7 +59,6 @@ function useNotificationMutation<TVars>({
   errorMessage,
 }: {
   mutationFn: (vars: TVars) => Promise<void>;
-  /** Optional optimistic change applied to the cached list before the server answers. */
   patch?: (old: Notification[], vars: TVars) => Notification[];
   errorMessage: string;
 }) {
@@ -73,7 +71,6 @@ function useNotificationMutation<TVars>({
     mutationFn,
     onMutate: async (vars: TVars) => {
       if (!patch) return { previous: undefined as Notification[] | undefined };
-      // Stop an in-flight fetch from overwriting the optimistic value when it lands.
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Notification[]>(queryKey);
       queryClient.setQueryData<Notification[]>(queryKey, (old) => (old ? patch(old, vars) : old));
@@ -81,11 +78,10 @@ function useNotificationMutation<TVars>({
     },
     onError: (err, _vars, context) => {
       // console.log(err);
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous); // roll back
+      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
       console.error(err);
       toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
     },
-    // Success or failure, finish by syncing with the database as the source of truth.
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }

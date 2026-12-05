@@ -35,6 +35,7 @@ export interface ReferrerRating {
 export const referrerRatingsAverageQueryOptions = (regionId?: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.referrerRatingsAverage(regionId),
+    enabled: !!regionId,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_referrer_rating_ave', { p_caller_region_id: regionId });
       if (error) throw error;
@@ -64,15 +65,47 @@ const toResult = async (promise: Promise<unknown>): Promise<Result> => {
   }
 };
 
-export function useReferrerRating(referrerId: string | undefined) {
-  const { profile } = useProfile();
+function useReferrerRatingMutation<TVars, TData = unknown>({
+  mutationFn,
+  referrerId,
+  regionId,
+  toastOnError = true,
+  errorMessage,
+}: {
+  mutationFn: (vars: TVars) => Promise<TData>;
+  referrerId?: string | undefined;
+  regionId?: string | undefined;
+  toastOnError?: boolean;
+  errorMessage: string;
+}) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn,
+    onError: (err) => {
+      if (!toastOnError) return;
+      let finalMessage = errorMessage;
+      try { ViolationMessages(err as Error, errorMessage); } catch (e: any) { finalMessage = e.message; }
+      toast({ title: 'Error', description: finalMessage, variant: 'destructive' });
+    },
+    onSettled: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.referrerRating(referrerId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.referrerRatingsAverage(regionId) }),
+      ]);
+    },
+  });
+}
+
+export function useReferrerRating(referrerId: string | undefined) {
+  const { profile } = useProfile();
 
   const averageQuery = useQuery(referrerRatingsAverageQueryOptions(profile?.region_id));
   const ratingsQuery = useQuery(referrerRatingsQueryOptions(referrerId));
 
-  const create = useMutation({
+  const create = useReferrerRatingMutation({
+    errorMessage: 'Failed to create rating',
     mutationFn: async (ratingData: {
       referrer: string;
       contact: string | null;
@@ -96,18 +129,12 @@ export function useReferrerRating(referrerId: string | undefined) {
       // if (error) {console.log(error); throw error;}
       if (error) throw error;
     },
-    onError: (err) => {
-      let finalMessage = 'Failed to create rating';
-      try { ViolationMessages(err, finalMessage); } catch (e: any) { finalMessage = e.message; }
-      toast({ title: 'Error', description: finalMessage, variant: 'destructive' });
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRating(referrerId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRatingsAverage(profile?.region_id) });
-    },
+    referrerId,
+    regionId: profile?.region_id,
   });
 
-  const update = useMutation({
+  const update = useReferrerRatingMutation({
+    errorMessage: 'Failed to update rating',
     mutationFn: async (ratingData: {
       id: string;
       referrer: string;
@@ -132,33 +159,21 @@ export function useReferrerRating(referrerId: string | undefined) {
       });
       // if (error) {console.log(error); throw error;}
       if (error) throw error;
-      // if (!data) throw new Error('Update failed: rating not found or unauthorized');
+      // if (!data) throw new Error('Update failed: rating not found or unauthorised');
     },
-    onError: (err) => {
-      let finalMessage = 'Failed to update rating';
-      try { ViolationMessages(err, finalMessage); } catch (e: any) { finalMessage = e.message; }
-      toast({ title: 'Error', description: finalMessage, variant: 'destructive' });
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRating(referrerId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRatingsAverage(profile?.region_id) });
-    },
+    referrerId,
+    regionId: profile?.region_id,
   });
 
-  const remove = useMutation({
+  const remove = useReferrerRatingMutation({
+    errorMessage: 'Failed to delete rating',
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('delete_referrer_rating', { p_id: id });
-      if (error) {console.log(error); throw error; }
+      //if (error) {console.log(error); throw error; }
+      if (error) throw error;
     },
-    onError: (err) => {
-      let finalMessage = 'Failed to delete rating';
-      try { ViolationMessages(err, finalMessage); } catch (e: any) { finalMessage = e.message; }
-      toast({ title: 'Error', description: finalMessage, variant: 'destructive' });
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRating(referrerId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.referrerRatingsAverage(profile?.region_id) });
-    },
+    referrerId,
+    regionId: profile?.region_id,
   });
 
   const createRating = useCallback(async (data: Parameters<typeof create.mutate>[0]) =>

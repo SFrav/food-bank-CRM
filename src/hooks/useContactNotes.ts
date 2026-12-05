@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/useToast';
@@ -72,7 +72,7 @@ function useContactNoteMutation<TVars>({
       try {
         ViolationMessages(err, errorMessage);
       } catch (customError: any) {
-        finalMessage = customError.message;
+        finalMessage = customError?.message ?? errorMessage;
       }
       toast({ title: 'Error', description: finalMessage, variant: 'destructive' });
     },
@@ -84,60 +84,26 @@ function useContactNoteMutation<TVars>({
 }
 
 export const useContactNotes = (contactId: string | null) => {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
   const query = useQuery(contactNotesQueryOptions(contactId));
-  const notesKey = queryKeys.contactsNotes();
 
   const notes = query.data ?? [];
 
-  const mark_note_sensitive = useMutation({
+  const mark_note_sensitive = useContactNoteMutation({
     mutationFn: async ({ noteId, v }: { noteId: string; v: boolean }) => {
-      const { error } = await supabase.rpc('mark_note_sensitive', {
-        p_id: noteId,
-        p_v: v
-      });
+      const { error } = await supabase.rpc('mark_note_sensitive', { p_id: noteId, p_v: v });
       if (error) throw error;
     },
-    onMutate: async (vars) => {
-      await queryClient.cancelQueries({ queryKey: notesKey });
-      const snapshots = queryClient.getQueriesData<ContactNote[]>({ queryKey: notesKey });
-      queryClient.setQueriesData<ContactNote[]>({ queryKey: notesKey }, (old) =>
-        old?.map((n) => (n.id === vars.noteId ? { ...n, sensitive: vars.v } : n)) ?? []
-      );
-      return { snapshots };
-    },
-    onError: (err) => {
-      toast({ title: 'Error', description: 'Failed to mark note as sensitive', variant: 'destructive' });
-    },
-    onSettled: async () => {
-      await Promise.all(notesKey.map((qk) => queryClient.invalidateQueries({ queryKey: qk })));
-    },
+    patch: (old, { noteId, v }) => old.map((n) => (n.id === noteId ? { ...n, sensitive: v } : n)),
+    errorMessage: 'Failed to mark note as sensitive',
   });
 
-  const mark_note_pinned = useMutation({
+  const mark_note_pinned = useContactNoteMutation({
     mutationFn: async ({ noteId, v }: { noteId: string; v: boolean }) => {
-      const { error } = await supabase.rpc('mark_note_pinned', {
-        p_id: noteId,
-        p_v: v
-      });
+      const { error } = await supabase.rpc('mark_note_pinned', { p_id: noteId, p_v: v });
       if (error) throw error;
     },
-    onMutate: async (vars) => {
-      await queryClient.cancelQueries({ queryKey: notesKey });
-      const snapshots = queryClient.getQueriesData<ContactNote[]>({ queryKey: notesKey });
-      queryClient.setQueriesData<ContactNote[]>({ queryKey: notesKey }, (old) =>
-        old?.map((n) => (n.id === vars.noteId ? { ...n, pinned: vars.v } : n)) ?? []
-      );
-      return { snapshots };
-    },
-    onError: (err) => {
-      toast({ title: 'Error', description: 'Failed to pin note', variant: 'destructive' });
-    },
-    onSettled: async () => {
-      await Promise.all(notesKey.map((qk) => queryClient.invalidateQueries({ queryKey: qk })));
-    },
+    patch: (old, { noteId, v }) => old.map((n) => (n.id === noteId ? { ...n, pinned: v } : n)),
+    errorMessage: 'Failed to pin note',
   });
 
   const delete_note = useContactNoteMutation({
@@ -148,7 +114,7 @@ export const useContactNotes = (contactId: string | null) => {
       if (error) throw error;
     },
     patch: (old, id) => old.filter((n) => n.id !== id),
-    invalidate: [queryKeys.contacts()],
+    // invalidate: [queryKeys.contacts()],
     errorMessage: 'Failed to delete the note',
   });
 

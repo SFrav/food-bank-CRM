@@ -22,12 +22,12 @@ export const contactDaysQueryOptions = (contactId: string | undefined) =>
     },
   });
 
-type Result = { success: true } | { success: false; error?: string };
+type Result = { success: true; error?: null } | { success: false; error?: string };
 
 const toResult = async (promise: Promise<unknown>): Promise<Result> => {
   try {
     await promise;
-    return { success: true };
+    return { success: true, error: null };
   } catch (err) {
     return { success: false, error: (err as { message?: string }).message };
   }
@@ -58,20 +58,21 @@ function useContactDaysMutation<TVars>({
       return { previous };
     },
     onError: (err, _vars, context) => {
-      // console.log(err);
       if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      let message = errorMessage;
       try {
         ViolationMessages(err, errorMessage);
       } catch (e: any) {
-        toast({ title: 'Error', description: e.message, variant: 'destructive' });
+        message = e?.message ?? errorMessage;
       }
+      toast({ title: 'Error', description: message, variant: 'destructive' });
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 }
 
 export function useContactDays(contactId: string | undefined) {
-  const { toast } = useToast();
+  // const { toast } = useToast();
   // const queryClient = useQueryClient();
   const query = useQuery(contactDaysQueryOptions(contactId));
   const contactDays = query.data ?? [];
@@ -91,6 +92,7 @@ export function useContactDays(contactId: string | undefined) {
 
   const upsert = useContactDaysMutation<{ daySelected: number; isAvailable: boolean | null }>({
     mutationFn: async (vars) => {
+      if (!contactId) throw new Error('Invalid selection');
       const { error } = await supabase.rpc('upsert_contact_days', {
         p_contact_id: contactId,
         p_day_of_week: vars.daySelected,
@@ -105,10 +107,11 @@ export function useContactDays(contactId: string | undefined) {
     queryKey: queryKeys.contactsDays(contactId),
   });
 
-  const remove = useContactDaysMutation<{ d }>({
+  const remove = useContactDaysMutation<void>({
     mutationFn: async () => {
+      if (!contactId) throw new Error('Invalid selection');
       const { error } = await supabase.rpc('delete_contact_days', {
-        p_contact_id: contactId, // Following original implementation's param mapping
+        p_contact_id: contactId,
       });
       if (error) throw error;
     },
@@ -130,6 +133,8 @@ export function useContactDays(contactId: string | undefined) {
   const deleteContactDays = useCallback(() =>
     toResult(removeAsync()), [removeAsync]);
 
+  const refetch = useCallback(async () => { await query.refetch(); }, [query.refetch]);
+
   return {
     contactDays,
     // loading: query.isLoading,
@@ -137,6 +142,6 @@ export function useContactDays(contactId: string | undefined) {
     // createContactDays,
     upsertContactDays,
     deleteContactDays,
-    refetch: () => query.refetch(),
+    refetch,
   };
 }

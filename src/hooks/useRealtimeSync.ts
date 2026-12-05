@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { queryKeys } from './queryKeys';
@@ -17,9 +17,8 @@ export const SYNCED_TABLES: SyncedTable[] = [
   { table: 'notifications_user', filter: byUser, invalidates: (u) => [queryKeys.notifications(u)] },
   { table: 'user_settings', filter: byUser, invalidates: (u) => [queryKeys.userSettings(u), queryKeys.notifications(u)]},
 
-  { table: 'contacts', invalidates: () => [queryKeys.contacts()] },
+  { table: 'contacts', invalidates: () => [queryKeys.contacts()] }, // queryKeys.contactsLists() too broad?
 
-  // also add queryKeys.contactsLists()?
   { table: 'contact_days',  invalidates: () => [queryKeys.contactsDays()] },
   { table: 'contact_notes', invalidates: () => [queryKeys.contactsNotes()] },
   { table: 'contacts_allotment',    invalidates: () => [queryKeys.allotment()] },
@@ -28,16 +27,30 @@ export const SYNCED_TABLES: SyncedTable[] = [
 
 const DEBOUNCE_MS = 150;
 
+const USER_PREFIXES = ['notifications', 'userSettings', 'profile'];
+
+const clearUserCache = (queryClient: QueryClient, userId: string) => {
+  USER_PREFIXES.forEach((prefix) =>
+    queryClient.removeQueries({ queryKey: [prefix, userId] }));
+};
+
 export const useRealtimeSync = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const userId = user?.id;
+  const prevUserId = useRef<string | null>(null);
 
   useEffect(() => {
     if (!userId) {
-      queryClient.clear(); // signed out: don't leak one user's cache to the next
+      if (prevUserId.current) clearUserCache(queryClient, prevUserId.current);
+      prevUserId.current = null;
       return;
     }
+
+    if (prevUserId.current && prevUserId.current !== userId) {
+      clearUserCache(queryClient, prevUserId.current); 
+    }
+    prevUserId.current = userId;
 
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
 

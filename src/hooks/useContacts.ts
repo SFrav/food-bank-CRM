@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { ViolationMessages } from '@/integrations/supabase/violations';
@@ -61,7 +61,7 @@ type DuplicateParams = {
   postcode?: string | null;
 };
 
-type Result<T = undefined> = { success: true; data: T } | { success: false; error?: string };
+type Result<T = undefined> = { success: true; data: T, error?: null} | { success: false; error?: string };
 
 const errorText = (err: unknown, fallback: string): string => {
   try {ViolationMessages(err as Error, fallback);}
@@ -71,7 +71,7 @@ const errorText = (err: unknown, fallback: string): string => {
 
 const toResult = async <T>(promise: Promise<T>, fallback = 'Request failed'): Promise<Result<T>> => {
   try {
-    return { success: true, data: await promise };
+    return { success: true, data: await promise, error: null};
   } catch (err) {
     return { success: false, error: errorText(err, fallback) };
   }
@@ -112,14 +112,14 @@ const fetchDuplicates = async (exact: boolean, p: DuplicateParams) => {
 
 type Snapshot = [QueryKey, Contact[] | undefined][];
 
-function useContactMutation<TVars>({
+function useContactMutation<TVars, TData = unknown>({
   mutationFn,
   patch,
   invalidate = [queryKeys.contactsLists()],
   errorMessage,
   toastOnError = true,
 }: {
-  mutationFn: (vars: TVars) => Promise<unknown>;
+  mutationFn: (vars: TVars) => Promise<TData>;
   patch?: (old: Contact[], vars: TVars) => Contact[];
   invalidate?: QueryKey[];
   toastOnError?: boolean;
@@ -264,7 +264,8 @@ export const useContacts = (orderDesc: boolean = false, initialFilterQueue: bool
       if (error) throw error;
       return data;
     },
-    patch: (old, c) => old.map((row) => (row.id === c.c.id ? { ...row, ...c } : row)),
+    patch: (old, vars) => old.map((row) => (row.id === vars.c.id ? { ...row, ...vars.c } : row)),
+    // patch: (old, c) => old.map((row) => (row.id === c.c.id ? { ...row, ...c } : row)),
     toastOnError: false,
     errorMessage: 'Update failed',
   });
@@ -304,7 +305,7 @@ export const useContacts = (orderDesc: boolean = false, initialFilterQueue: bool
         toast({ title: 'Validation Error', description: errs.join('. '), variant: 'destructive' });
         return { success: false, error: 'Validation failed' };
       }
-      toResult(createAsync({ contact: c, sensitive, days }));
+      return toResult(createAsync({ contact: c, sensitive, days }));
     },
     [createAsync, toast],
   );
