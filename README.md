@@ -34,8 +34,9 @@ Repo limitations:
 - Edge functions currently use depreciated SUPABASE_SERVICE_ROLE_KEY. Use SUPABASE_SECRET_KEYS issued through JWT Signing Keys instead.
 - A few security definer functions need to be revised to invoker
 - Email client not chosen or tested - for auth, password reset and email notifications
-- Suite of tests is still under development - all Tanstack hooks drafted and initial component testing
-- Runtime tests carried out locally with two users. Longer term and mass-user testing needed
+- Suite of tests focused on hooks - currently 278 tests across 27 files. Component tests are limited to edit contacts and contacts table
+- Runtime tests carried out locally with two users only. Longer term and mass-user testing needed
+
 
 AI usage:
 - Local AI inference using open weight models (Qwen 3.6 35B A3B, GPT-OSS 20B and Gemma 4 E4B)

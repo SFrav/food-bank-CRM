@@ -30,7 +30,7 @@ export const usePasswordReset = () => {
       setStatus('error');
       toast({ title: 'Reset Failed', description: e.message || 'Unable to send reset email', variant: 'destructive' });
     } finally {
-      setStatus('idle');
+      // setStatus('idle');
       setResetEmail('');
       setLoading(false);
     }
@@ -58,6 +58,7 @@ export const usePasswordReset = () => {
       if (error) throw error;
     } catch (err: unknown) {
       const e = err as { message?: string };
+      toast({ title: 'Reset Failed', description: e.message || 'Unable to reset password', variant: 'destructive' });
     } 
   }, []);
 

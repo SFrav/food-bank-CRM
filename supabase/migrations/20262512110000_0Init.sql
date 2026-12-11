@@ -1481,9 +1481,9 @@ BEGIN
         RAISE EXCEPTION 'An application using the email address % has already been received.', p_email;
     END IF;
 
-    v_role := CASE WHEN p_is_head THEN 'head' --END,
-              WHEN p_is_referrer AND NOT p_is_head THEN 'referrer'
-              ELSE 'pending' END;
+    v_role := CASE WHEN p_is_head THEN 'head'::public.role_enum --END,
+              WHEN p_is_referrer AND NOT p_is_head THEN 'referrer'::public.role_enum
+              ELSE 'pending'::public.role_enum END;
 
     IF p_is_head THEN
         IF EXISTS (SELECT 1 FROM public.holding_entity WHERE country_id = p_country_id AND region_id = p_region_id AND name = p_entity_name) THEN
@@ -1529,8 +1529,8 @@ BEGIN
     IF auth.uid() IS NULL THEN
       RAISE EXCEPTION 'Only authenticated users can perform this action';
     END IF;
-    SELECT role::text, entity_id INTO v_role, v_entity_id
-      FROM "public"."get_my_profile"();
+    SELECT pr.role::public.role_enum, pr.entity_id INTO v_role, v_entity_id
+      FROM "public"."get_my_profile"() pr;
     IF v_role NOT IN ('head', 'manager') THEN
       RAISE EXCEPTION 'Only admin or head users can perform this action';
     END IF; 
@@ -3057,7 +3057,6 @@ DECLARE
     v_updater_role text;
     v_notify_role text;
     v_allotment_details text := '';
-    v_div_id uuid;
     v_currency text;
 BEGIN
   SELECT d.id, d.name INTO v_division_id, v_div_name FROM public.divisions d WHERE d.manager_id = p_owner_id;
@@ -3525,16 +3524,16 @@ CREATE OR REPLACE FUNCTION "public"."mark_note_pinned"("p_id" "uuid", "p_v" bool
   SET "search_path" TO 'public'
   AS $$
 DECLARE
-  v_caller_role text;
+  -- v_caller_role text; --@Add role guard exception
 BEGIN
     IF auth.uid() IS NULL THEN
       RAISE EXCEPTION 'Only authenticated users can mark as pinned  ';
     END IF;
 
-    SELECT role::text
-    INTO v_caller_role
-    FROM public.user_profiles
-    WHERE user_id = auth.uid();
+    -- SELECT role::text
+    -- INTO v_caller_role
+    -- FROM public.user_profiles
+    -- WHERE user_id = auth.uid();
 
     UPDATE public.contacts_notes
        SET is_pinned = p_v,
@@ -3808,8 +3807,8 @@ SET search_path TO 'public'
 AS $$
 DECLARE
   v_caller_role text;
-  v_contact_id uuid;
-  v_is_active boolean;
+  -- v_contact_id uuid;
+  -- v_is_active boolean;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Only authenticated users can mark as served';
@@ -3830,10 +3829,10 @@ BEGIN
    WHERE id = p_id
      AND served = FALSE;
 
-  SELECT contact_id
-  INTO v_contact_id
-  FROM public.contacts_allotment
-  WHERE id = p_id;
+  -- SELECT contact_id
+  -- INTO v_contact_id
+  -- FROM public.contacts_allotment
+  -- WHERE id = p_id;
 
   -- SELECT EXISTS (
   --   SELECT 1
@@ -3995,7 +3994,7 @@ BEGIN
   FROM public.user_profiles u
   JOIN LATERAL get_user_profile_info(u.id) up ON TRUE
   WHERE up.entity_id = v_entity_id
-    AND up.role = 'referrer'::"public"."role_enum";
+    AND up.role = 'referrer';
 
   RETURN QUERY
   SELECT
@@ -4008,7 +4007,7 @@ BEGIN
   JOIN public.contacts_referrer cr ON ca.contact_id = cr.contact_id
   JOIN LATERAL get_user_profile_info(cr.referrer_id) up ON TRUE
   WHERE up.entity_id = v_entity_id
-    AND up.role = 'referrer'::"public"."role_enum"
+    AND up.role = 'referrer'
     AND ca.date >= p_start_ts::date
     AND ca.date < p_end_ts::date
   GROUP BY week_start
@@ -4470,7 +4469,7 @@ LANGUAGE plpgsql
 SET search_path TO 'public'
 AS $$
 BEGIN
-  UPDATE public.regions
+  UPDATE public.division_closed
   SET    date = COALESCE(p_date, date)
   WHERE  id = p_id;
   RETURN FOUND;

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useProfile } from './useProfile';
-import { useAuth } from '@/hooks/useAuth';
+// import { useAuth } from '@/hooks/useAuth';
 
 export interface Entity {
   id: string;
@@ -11,7 +11,7 @@ export interface Entity {
   name: string;
   code: string | null;
   is_active: boolean;
-  is_referrer: boolean | false;
+  is_referrer: boolean;
   created_by: string | null;
   created_at: string;
   updated_at: string;
@@ -19,7 +19,7 @@ export interface Entity {
 
 export const useEntities = () => {
   const { profile } = useProfile();
-  const { user } = useAuth();  
+  // const { user } = useAuth();  
   const [entities, setEntities] = useState<Entity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | undefined | null>(undefined);
@@ -34,10 +34,12 @@ export const useEntities = () => {
 
       if (error) throw error;
       setEntities(data || []);
+      return undefined; 
     } catch (err: unknown) {
       const error = err as { message?: string }; 
       // console.error('Error fetching entities:', err);
       setError(error.message);
+      return error.message;
     } finally {
       setLoading(false);
     }

@@ -56,7 +56,7 @@ export function useTasks() {
       const error = err as { message?: string }; 
       // console.error(err);
       try {
-        ViolationMessages(err, 'Failed to fetch contact.');
+        ViolationMessages(err, 'Failed to fetch');
       } catch (customError) {
         toast({ title: 'Error', description: (customError as Error).message, variant: 'destructive' });
       }
@@ -77,7 +77,7 @@ export function useTasks() {
       const error = err as { message?: string }; 
       // console.error(error);
       try {
-        ViolationMessages(err, 'Failed to fetch contact.');
+        ViolationMessages(err, 'Failed to delete');
       } catch (customError) {
         toast({ title: 'Error', description: (customError as Error).message, variant: 'destructive' });
       }

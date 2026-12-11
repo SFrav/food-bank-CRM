@@ -48,7 +48,7 @@ export function useCalendar() {
       // console.error('Contacts fetch error', err);
       setError(error.message || 'Failed to load events');
       try {
-        ViolationMessages(err, 'Failed to fetch contact.');
+        ViolationMessages(err, 'Failed to fetch');
       } catch (customError) {
         toast({ title: 'Error', description: (customError as Error).message, variant: 'destructive' });
       }
@@ -72,7 +72,7 @@ export function useCalendar() {
     } catch (err: unknown) {
       const error = err as { message?: string }; 
       try {
-        ViolationMessages(err, 'Failed to fetch contact.');
+        ViolationMessages(err, 'Failed to delete');
       } catch (customError) {
         toast({ title: 'Error', description: (customError as Error).message, variant: 'destructive' });
       }

@@ -53,5 +53,6 @@ export const ViolationMessages = (error: Error | any, genericMessage: string): n
     throw new Error(msg);
   }
 
+  if (!error?.code) throw new Error(msg || genericMessage);
   throw new Error(genericMessage);
 };

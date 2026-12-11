@@ -42,7 +42,7 @@ export const useRegions = () => {
   };
 
   const createRegion = async (name: string, code: string, country_id: string) => {
-    if (!isAdmin()) {
+    if (!isAdmin) {
       throw new Error('Only admins can create regions');
     }
     try {
@@ -50,7 +50,7 @@ export const useRegions = () => {
         p_name: name,
         p_code: code,
         p_country_id: country_id
-      }).single();
+      });
 
       if (error) throw error;
       await fetchRegions(); 
@@ -70,7 +70,7 @@ export const useRegions = () => {
     code?: string | null, 
     is_active?: boolean 
   ) => {
-    if (!isAdmin()) {
+    if (!isAdmin) {
       throw new Error('Only admins can update regions');
     }
     try {
@@ -84,7 +84,7 @@ export const useRegions = () => {
 
       if (error) throw error;
       await fetchRegions(); 
-      return { data, error: undefined };
+      return { data, error: null };
     } catch (err: unknown) {
       const error = err as { message?: string };
       // console.error(err)
@@ -94,7 +94,7 @@ export const useRegions = () => {
   };
 
   const deleteRegion = async (id: string) => {
-    if (!isAdmin()) {
+    if (!isAdmin) {
       throw new Error('Only admins can delete regions');
     }
     try {

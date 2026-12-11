@@ -100,7 +100,7 @@ export const useAuditLogs = (filters?: AuditLogFilters, pageSize: number = 5) =>
         p_record_id: recordId || null,
         p_old_values: oldValues || null,
         p_new_values: newValues || null,
-        p_metadata: metadata || {}
+        // p_metadata: metadata || {}
       });
 
       if (error) throw error;

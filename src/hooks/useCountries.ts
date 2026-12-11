@@ -41,7 +41,7 @@ export const useCountries = () => {
   };
 
   const createCountry = async (name: string, code: string, currency: string) => {
-    if (!isAdmin()) {
+    if (!isAdmin) {
       throw new Error('Only admins can create countries');
     }
     try {
@@ -49,7 +49,7 @@ export const useCountries = () => {
         p_name: name,
         p_code: code,
         p_currency: currency
-      }).single();
+      });
 
       if (error) throw error;
       await fetchCountries(); 
@@ -69,7 +69,7 @@ export const useCountries = () => {
     currency?: string | null,
     is_active?: boolean 
   ) => {
-    if (!isAdmin()) {
+    if (!isAdmin) {
       throw new Error('Only admins can update countries');
     }
     try {

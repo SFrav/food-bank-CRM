@@ -38,6 +38,7 @@ export const useEntitySettings = () => {
       });
 
       setSettingsMap(prev => ({ ...prev, [entity_id]: local as EntitySettings }));
+      return local;
     } catch (err: unknown) {
       const error = err as { message?: string }; 
       // console.error('Error fetching settings:', err);
@@ -69,12 +70,13 @@ export const useEntitySettings = () => {
       return { success: true };
     } catch (err: unknown) {
       // console.error('Error updating setting:', err);
+      const error = err as { message?: string }; 
       toast({
         title: 'Error',
         description: 'Could not save settings.',
         variant: 'destructive',
       });
-      return { success: false, error: err };
+      return { success: false, error: error.message };
     }
   }, [fetchSettings]);
 

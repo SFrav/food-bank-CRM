@@ -115,15 +115,15 @@ const AdminDashboard: React.FC = () => {
             <CardHeader>
               <CardTitle>Manage organisations</CardTitle>
               <CardDescription>
-                Manage entities, divisions (teams) and regions
+                Manage entities, branches (divisions), countries and regions
               </CardDescription>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground mb-4">
-                View, add, remove or edit entities, divisions and regions
+                View, add, remove or edit entities, branches, countries and regions
               </p>
               <Button className="w-[250px]" onClick={goTo('/admin/orgs')}>
-                Review entities and divisions
+                Review entities and branches
               </Button>
             </CardContent>
           </Card>

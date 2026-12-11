@@ -43,6 +43,7 @@ export function useAdminUsers(query: string, roleFilter: string) {
     const p_role = roleMap[roleFilter] ?? null;
     try{
       setLoading(true);
+      setError(null);
       const { data, error } = await supabase.rpc('get_users_with_profiles', {
         p_query,
         p_role,
@@ -52,7 +53,7 @@ export function useAdminUsers(query: string, roleFilter: string) {
       setProfileReview(data as ProfileReview[] ?? []);
     } catch (err: unknown) {
       const error = err as { message?: string }; 
-      console.error('Error fetching divisions:', err);
+      // console.error('Error fetching divisions:', err);
       setError(error.message);
       setProfileReview([]);
     } finally {
@@ -78,6 +79,9 @@ export function useAdminUsers(query: string, roleFilter: string) {
     regionId?: string | null
     }
   ) => {
+    if (!profile?.role || profile.role !== 'admin') {
+      throw new Error('Only admins can update user profiles');
+    };
     try {
       const { data: rpcResult, error: rpcError } = await supabase.rpc('admin_update_user_profile', {
           p_profile_id: userId,
@@ -90,7 +94,7 @@ export function useAdminUsers(query: string, roleFilter: string) {
         });
 
       if (rpcError) {
-        console.error('RPC Update Error:', rpcError);
+        // console.error('RPC Update Error:', rpcError);
         return { success: false, error: rpcError.message };
       }
 
@@ -123,27 +127,29 @@ export function useAdminUsers(query: string, roleFilter: string) {
       return { success: true };
     } catch (err: unknown) {
       const error = err as { message?: string }; 
-      console.error('Unexpected error in updateUserProfile:', err);
+      // console.error('Unexpected error in updateUserProfile:', err);
       return { success: false, error: error.message };
     }
   };
 
   const deleteUser = useCallback(async (userId: string) => {
     // if(profile?.role !== 'admin') return;
-    // if (users?.role !== 'admin') return; //@role doesn't exist on ProfileReview?
+    if (!profile?.role || profile.role !== 'admin') {
+      throw new Error('Only admins can delete users');
+    };
     try {
       const { data, error } = await supabase.rpc('admin_delete_user', {
         p_id: userId,
       });
 
       if (data === false || error) {
-        console.error('Delete failed:', error);
-        return { success: false, error: error };
+        return { success: false, error: error?.message ?? 'Delete failed' };
       }
       if (data) {
-        const { error: authError } = await supabase.functions.invoke('edgeUserDelete', {
-          body: { userId }
+        const invokeResult = await supabase.functions.invoke('edgeUserDelete', { 
+          body: { userId } 
         });
+        const authError = invokeResult?.error;
         if (authError) {
           let errorMessage = authError.message;
           
@@ -155,7 +161,7 @@ export function useAdminUsers(query: string, roleFilter: string) {
               // Fallback if parsing fails
             }
           }
-          console.error('Edge function failed:', errorMessage);
+          // console.error('Edge function failed:', errorMessage);
           // toast({ title: 'Partial Delete', description: 'Profile deleted, but Auth removal failed', variant: 'destructive' });
           throw new Error(errorMessage);
         }
@@ -165,7 +171,7 @@ export function useAdminUsers(query: string, roleFilter: string) {
       return { success: true };
     } catch (err: unknown) {
       const error = err as { message?: string }; 
-      console.error('Unexpected error:', err);
+      // console.error('Unexpected error:', err);
       toast({ title: 'Error', description: error.message || 'Failed to delete', variant: 'destructive' });
       return { success: false, error: error.message };
     }

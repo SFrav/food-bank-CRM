@@ -109,7 +109,9 @@ export const useApprove = () => {
 
   // Approve User Logic
   const approveUser = useCallback(async (holdingUserId: string) => {
-    if (!profile || !['admin', 'head'].includes(profile.role)) return;
+    if (!profile || !['admin', 'head'].includes(profile.role)) {
+      throw new Error('Only admins can approve users');
+    }
     setLoading(true);
     setError(null);
     try {
@@ -160,13 +162,13 @@ export const useApprove = () => {
           }
         }
 
-        toast({ title: 'Approval Failed', description: errorMessage, variant: 'destructive' });
+        // toast({ title: 'Approval Failed', description: errorMessage, variant: 'destructive' });
         throw new Error(errorMessage);
       }
 
       const newAuthId = authData?.id;
       if (!newAuthId) {
-        toast({ title: 'Internal error:', description: 'No user ID returned', variant: 'destructive' });
+        throw new Error('No user ID returned from auth creation');
       }
 
       const { data: approvalData, error: rpcError } = await supabase.rpc('approve_new_user', {
@@ -194,9 +196,12 @@ export const useApprove = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, profile, fetchHoldingUsers, fetchHoldingEntities, toast]);
+  }, [user, profile, fetchHoldingUsers, fetchHoldingEntities, fetchHoldingCombined, toast]);
 
   const deleteHolding = useCallback(async (holdingUserId: string) => {
+    if (!profile?.role || !['admin', 'head', 'manager'].includes(profile.role)) {
+      throw new Error('Only admins, head and managers can delete applications');
+    };
     setLoading(true);
     setError(null);
     try {
@@ -219,7 +224,7 @@ export const useApprove = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, fetchHoldingUsers, fetchHoldingEntities, fetchHoldingCombined, toast]);
+  }, [user, profile, fetchHoldingUsers, fetchHoldingEntities, fetchHoldingCombined, toast]);
 
   useEffect(() => {
     if (!profile) return;
